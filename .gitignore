@@ -1,0 +1,13 @@
+*.exe
+*.dll
+*.pdb
+*.zip
+*.log
+*.tmp
+.vs/
+bin/
+obj/
+state.tsv
+positions.tsv
+icons/
+Checks*/
