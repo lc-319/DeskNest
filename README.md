@@ -12,7 +12,7 @@
 - v1.0.0 拾岛品牌发布 · 约 403 KiB 的独立 EXE
 - 无需安装、注册或强制联网 · 本地保存配置
 
-**[立即下载 v1.0.0](https://github.com/lc-319/Shidao/releases/download/v1.0.0/Shidao.exe)** ｜ [版本发布页](https://github.com/lc-319/Shidao/releases/tag/v1.0.0) ｜ [完整操作手册](docs/使用说明.md) ｜ [问题反馈](https://github.com/lc-319/Shidao/issues)
+**[GitHub 下载 v1.0.0](https://github.com/lc-319/Shidao/releases/download/v1.0.0/Shidao.exe)** ｜ **[Gitee 国内下载](https://gitee.com/fslc/Shidao/releases/tag/v1.0.0)** ｜ [版本发布页](https://github.com/lc-319/Shidao/releases/tag/v1.0.0) ｜ [完整操作手册](docs/使用说明.md) ｜ [问题反馈](https://github.com/lc-319/Shidao/issues)
 
 > **更名说明：** 本项目原名拾格（DeskNest），现正式更名为「拾岛桌面收纳 Shidao」，新版已换用独立品牌图标，并继续兼容旧版收纳记录及本地配置。公开版本 v1.0.0 对应内部开发版 0.22。
 
@@ -40,7 +40,7 @@
 | 程序体积 | 412,160 字节（约 403 KiB） |
 | 网络 | 核心功能无需联网 |
 
-1. 在 [Releases](https://github.com/lc-319/Shidao/releases/latest) 的 Assets 中下载 `Shidao.exe`。
+1. 从 [GitHub Releases](https://github.com/lc-319/Shidao/releases/latest) 或 [Gitee 国内镜像](https://gitee.com/fslc/Shidao/releases/tag/v1.0.0) 下载 `Shidao.exe`（两边文件已核验 SHA-256 一致）。
 2. 将 EXE 放在固定目录。若有正在运行的旧版本，先通过托盘菜单正常退出。
 3. 双击程序，默认在系统托盘静默驻留，并以全部收纳模式启动。
 4. **双击桌面空白处**唤出收纳面板；再次双击或按 Esc 收起。
