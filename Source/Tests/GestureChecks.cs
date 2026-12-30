@@ -11,7 +11,7 @@ class GestureChecks{
  [DllImport("user32")]static extern int GetClassName(IntPtr h,System.Text.StringBuilder s,int size);
  static string Name(IntPtr h){var b=new System.Text.StringBuilder(128);GetClassName(h,b,128);return b.ToString();}
  static void State(){
- var h=FindWindow(null,"拾格 · 底部浮岛0");
+ var h=FindWindow(null,"拾岛 · 底部浮岛0");
  Console.WriteLine("at panel="+Name(WindowFromPoint(new D.Point(850,820)))+" panel="+h+" visible="+Native.IsWindowVisible(h)+" minimized="+IsIconic(h)+" fg="+Name(Native.GetForegroundWindow()));}
  [STAThread]static void Main(string[] args){
  int dx=args.Length>0?int.Parse(args[0]):4;

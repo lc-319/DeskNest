@@ -89,7 +89,7 @@ sealed class Surface:Window {
  const double W=76,H=98;
  static readonly Dictionary<IntPtr,Surface> all=new Dictionary<IntPtr,Surface>();
  public Surface(Nest owner,D.Rectangle rect){
-  app=owner;area=rect;Title="DeskNest.Surface";WindowStyle=WindowStyle.None;AllowsTransparency=true;
+  app=owner;area=rect;Title="Shidao.Surface";WindowStyle=WindowStyle.None;AllowsTransparency=true;
   ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;ShowActivated=false;Background=Brushes.Transparent;
   Content=canvas;UseLayoutRounding=true;AllowDrop=true;Left=rect.X/Native.Scale(rect.Location);Top=rect.Y/Native.Scale(rect.Location);
   Width=rect.Width/Native.Scale(rect.Location);Height=rect.Height/Native.Scale(rect.Location);
@@ -216,7 +216,7 @@ sealed class Surface:Window {
    }
   }catch(Exception ex){Error(ex);}
  }
- void Error(Exception ex){MessageBox.Show(ex.Message,"拾格 · 桌面");}
+ void Error(Exception ex){MessageBox.Show(ex.Message,"拾岛 · 桌面");}
  void Paste(string dest){
   if(!Clipboard.ContainsFileDropList())return;
   var effect=Clipboard.GetData("Preferred DropEffect") as MemoryStream;
@@ -240,7 +240,7 @@ sealed class Surface:Window {
    return;
   }
   selected.Clear();selected.Add(e);ColorsForSelection();
-  if(e.Bin){var menu=new ContextMenu();var collect=new MenuItem{Header="收纳到拾格"};collect.Click+=(s,a)=>{app.db.Collect(new[]{e});app.Refresh();};menu.Items.Add(collect);var open=new MenuItem{Header="打开回收站"};open.Click+=(s,a)=>app.Launch(e,false);menu.Items.Add(open);menu.IsOpen=true;return;}
+  if(e.Bin){var menu=new ContextMenu();var collect=new MenuItem{Header="收纳到拾岛"};collect.Click+=(s,a)=>{app.db.Collect(new[]{e});app.Refresh();};menu.Items.Add(collect);var open=new MenuItem{Header="打开回收站"};open.Click+=(s,a)=>app.Launch(e,false);menu.Items.Add(open);menu.IsOpen=true;return;}
   app.busy=true;
   try{
    int id=ShellFiles.Action(handle,e.path,null,null,true);

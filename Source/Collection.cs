@@ -18,7 +18,7 @@ partial class Nest {
  }
  void StorageAction(Action change){
   try{change();}
-  catch(Exception ex){MessageBox.Show(ex.Message,"拾格 · 收纳",MessageBoxButton.OK,MessageBoxImage.Information);}
+  catch(Exception ex){MessageBox.Show(ex.Message,"拾岛 · 收纳",MessageBoxButton.OK,MessageBoxImage.Information);}
   finally{WatchStorage();db.Scan();Refresh();}
  }
  public void StorageMenu(Action<string,Action,bool> add){

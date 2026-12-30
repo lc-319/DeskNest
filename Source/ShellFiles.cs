@@ -51,7 +51,7 @@ static class ShellFiles {
    int id=0;
    if(verb==null){
     InsertMenu(menu,0,0xC00,P.Zero,null);
-    InsertMenu(menu,0,0x400,new P(0x7001),path==null?"拾格桌面按名称排列":desktop?"收纳到拾格":"拾格选项…");
+    InsertMenu(menu,0,0x400,new P(0x7001),path==null?"拾岛桌面按名称排列":desktop?"收纳到拾岛":"拾岛选项…");
     if(desktop||path==null)InsertMenu(menu,0,0x400,new P(0x7002),"粘贴到桌面\tCtrl+V");
     if(Directory.Exists(path))InsertMenu(menu,0,0x400,new P(0x7003),"粘贴到此文件夹");
     var ext=context as Extended;var src=HwndSource.FromHwnd(hwnd);

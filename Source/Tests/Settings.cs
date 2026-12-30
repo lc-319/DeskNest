@@ -116,7 +116,7 @@ class Settings {
    var before=app.views.ToArray();app.HideAll();await Task.Delay(420);
    Log("close frames "+String.Join(",",before.Select(a=>a.Frames)));
    Check("close "+n,app.views.Count==0&&before.All(b=>b.Frames>=2));
-   await Tray("打开拾格");
+   await Tray("打开拾岛");
   }
   await Click("拖入收纳");Check("selective",app.db.Selective);
   view.Options();await Task.Delay(200);
@@ -124,7 +124,7 @@ class Settings {
   view.activeMenu.IsOpen=false;await Task.Delay(200);
   await Click("全部收纳");Check("all",!app.db.Selective);
   Log("complete");bg.Close();
-  var menu=app.tray.ContextMenuStrip;app.Populate(menu);menu.Items.OfType<F.ToolStripMenuItem>().First(t=>t.Text=="退出拾格").PerformClick();
+  var menu=app.tray.ContextMenuStrip;app.Populate(menu);menu.Items.OfType<F.ToolStripMenuItem>().First(t=>t.Text=="退出拾岛").PerformClick();
  }
  [STAThread]static void Main(string[] args){
   if(args.Length==3){Native.Guard(args);return;}

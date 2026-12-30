@@ -54,7 +54,7 @@ class FileChecks {
   string incoming=Path.Combine(outside,"input.txt");File.WriteAllText(incoming,"input");
   string[] received=null;
   peer=new Window{WindowStyle=WindowStyle.None,ShowInTaskbar=false,Topmost=true,Width=280,Height=105,Left=400,Top=115,Background=Brushes.Teal,AllowDrop=true,
-   Content=new TextBlock{Text="拾格 · 临时拖放测试",Foreground=Brushes.White,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center}};
+   Content=new TextBlock{Text="拾岛 · 临时拖放测试",Foreground=Brushes.White,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center}};
   peer.MouseLeftButtonDown+=(s,e)=>DragDrop.DoDragDrop(peer,new DataObject(DataFormats.FileDrop,new[]{incoming}),DragDropEffects.Copy);
   peer.DragOver+=(s,e)=>{e.Effects=DragDropEffects.Copy;e.Handled=true;};
   peer.Drop+=(s,e)=>{received=e.Data.GetData(DataFormats.FileDrop,false) as string[];e.Effects=DragDropEffects.Copy;e.Handled=true;};

@@ -93,7 +93,7 @@ class SurfaceChecks {
   Console.SetOut(new StreamWriter(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"check21.txt")){AutoFlush=true});bool original=Native.IsWindowVisible(Native.Icons());var app=new Nest{ShutdownMode=ShutdownMode.OnExplicitShutdown};
   var db=app.db;db.dir=Path.Combine(Path.GetTempPath(),"NestCheck"+Guid.NewGuid());
   db.Load();db.Set("selective",1);db.Collect(db.items);
-  string path=Path.Combine(db.roots[0],"拾格桌面拖放测试文件-"+Guid.NewGuid()+".xlsx");
+  string path=Path.Combine(db.roots[0],"拾岛桌面拖放测试文件-"+Guid.NewGuid()+".xlsx");
   using(File.Create(path)){}
   var cursor=F.Cursor.Position;int code=1;
   app.Startup+=async (s,a)=>{

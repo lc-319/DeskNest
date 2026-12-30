@@ -18,7 +18,7 @@ partial class Island {
   foreach(Border b in grid.Children.OfType<Border>().Where(x=>x.Tag is Entry))b.Background=Idle((Entry)b.Tag);
  }
  void Report(Exception ex){
-  MessageBox.Show(this,ex.Message,"拾格 · 文件操作",MessageBoxButton.OK,MessageBoxImage.Information);
+  MessageBox.Show(this,ex.Message,"拾岛 · 文件操作",MessageBoxButton.OK,MessageBoxImage.Information);
  }
  internal void FileTask(Action action){
   app.busy=true;

@@ -10,7 +10,10 @@ using System.Windows.Threading;
 using F=System.Windows.Forms;
 using D=System.Drawing;
 using Microsoft.Win32;
-[assembly:System.Reflection.AssemblyVersion("0.21.3.0")]
+[assembly:System.Reflection.AssemblyVersion("0.22.0.0")]
+[assembly:System.Reflection.AssemblyTitle("拾岛 Shidao · 桌面收纳")]
+[assembly:System.Reflection.AssemblyProduct("拾岛 Shidao")]
+[assembly:System.Reflection.AssemblyDescription("给桌面，留点空白")]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 partial class Nest:Application {
@@ -24,6 +27,16 @@ partial class Nest:Application {
  public D.Point anchor;
  public static string[] modes={"底部浮岛","侧边抽屉","居中悬浮","自由分区"};
  internal F.NotifyIcon tray;
+ [System.Runtime.InteropServices.DllImport("user32",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+ static extern uint PrivateExtractIcons(string file,int index,int w,int h,out IntPtr icon,IntPtr ids,uint count,uint flags);
+ [System.Runtime.InteropServices.DllImport("user32")]static extern bool DestroyIcon(IntPtr icon);
+ internal static D.Icon TrayIcon(string file){
+  IntPtr h;int size=F.SystemInformation.SmallIconSize.Width;
+  if(PrivateExtractIcons(file,0,size,size,out h,IntPtr.Zero,1,0)==1&&h!=IntPtr.Zero){
+   try{return (D.Icon)D.Icon.FromHandle(h).Clone();}finally{DestroyIcon(h);}
+  }
+  return D.Icon.ExtractAssociatedIcon(file);
+ }
  internal string startupKey=run, startupName="DeskNest4";
  public int IconMode {get{return db.Selective?2:1;}}
  public bool StartupEnabled {get{
@@ -34,7 +47,7 @@ partial class Nest:Application {
   try{using(var k=Registry.CurrentUser.CreateSubKey(startupKey)){
    if(enabled)k.SetValue(startupName,"\""+exe+"\" /silent");else k.DeleteValue(startupName,false);
   }}catch{}
-  if(StartupEnabled!=enabled)MessageBox.Show("无法更新登录启动设置，请检查当前用户的写入权限。","拾格");
+  if(StartupEnabled!=enabled)MessageBox.Show("无法更新登录启动设置，请检查当前用户的写入权限。","拾岛");
  }
  public void ToggleOriginal(){db.Set("original",1-db.Get("original"));Art.Clear();Refresh();}
  internal void Populate(F.ContextMenuStrip menu){BuildMenu(menu);}
@@ -72,17 +85,17 @@ partial class Nest:Application {
    if(Native.DesktopEscape()){HideAll();return;}
   };
   db.Load();if(db.Moving)db.Set("moveItems",0);mode=Math.Max(0,Math.Min(3,db.Get("layout")));
-  sink=new HwndSource(new HwndSourceParameters("DeskNest.Input"){Width=0,Height=0,WindowStyle=0});
+  sink=new HwndSource(new HwndSourceParameters("Shidao.Input"){Width=0,Height=0,WindowStyle=0});
   sink.AddHook(Input);
   bool ok=listen&&Native.Listen(sink.Handle);
-  tray=new F.NotifyIcon{Text=ok?"拾格  ·  双击桌面空白处":"拾格  ·  点击打开",Icon=D.Icon.ExtractAssociatedIcon(exe),Visible=true};
+  tray=new F.NotifyIcon{Text=ok?"拾岛 Shidao  ·  双击桌面空白处":"拾岛 Shidao  ·  点击打开",Icon=TrayIcon(exe),Visible=true};
   tray.MouseClick+=(s,e)=>{if(e.Button==F.MouseButtons.Left)Open();};
   var menu=tray.ContextMenuStrip=new F.ContextMenuStrip();
   menu.Opening+=(s,e)=>{Populate(menu);e.Cancel=false;};
   BuildMenu=target=>{
    menu.Items.Clear();
    Action<string,Action,bool> add=(name,act,check)=>{var t=new F.ToolStripMenuItem(name){Checked=check};t.Click+=(a,b)=>Dispatcher.BeginInvoke(act);menu.Items.Add(t);};
-   add("打开拾格",Open,false);
+   add("打开拾岛",Open,false);
    add("单击外部自动收起",ToggleGesture,!DoubleToggle);
    menu.Items.Add(new F.ToolStripSeparator());
    for(int i=0;i<4;i++){int n=i;add(modes[i],()=>Switch(n),mode==i);}
@@ -99,7 +112,7 @@ partial class Nest:Application {
    add("使用系统原始图标",ToggleOriginal,db.Get("original")==1);
    var sort=new F.ToolStripMenuItem("排序方式");menu.Items.Add(sort);
    Sorting((label,act,on)=>{var entry=new F.ToolStripMenuItem(label){Checked=on};entry.Click+=(a,b)=>act();sort.DropDownItems.Add(entry);});
-   add("退出拾格",()=>Shutdown(),false);
+   add("退出拾岛",()=>Shutdown(),false);
   };
   debounce.Tick+=(s,e)=>{if(busy)return;debounce.Stop();Art.Clear();db.Scan();Refresh();};
   WatchStorage();

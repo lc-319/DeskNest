@@ -59,7 +59,7 @@ partial class Island:Window {
   string pos=key+screen.DeviceName+id;
   x=Math.Max(0,Math.Min(aw-Width,db.Get(pos+"x",(int)x)));y=Math.Max(0,Math.Min(ah-Height,db.Get(pos+"y",(int)y)));
   Left=area.Left/scale+x;Top=area.Top/scale+y;
-  Title="拾格 · "+Nest.modes[layout]+id;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
+  Title="拾岛 · "+Nest.modes[layout]+id;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
   AllowsTransparency=true;ShowInTaskbar=false;Topmost=true;ShowActivated=id==0;Background=Brushes.Transparent;
   FontFamily=new FontFamily("Segoe UI Variable Text, Microsoft YaHei UI");UseLayoutRounding=true;
   TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
