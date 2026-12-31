@@ -39,7 +39,12 @@ partial class Island:Window {
  public Island(Nest a,int index){
   app=a;db=a.db;layout=a.mode;page=id=index;
   scale=Native.Scale(a.anchor);
-  var screen=F.Screen.FromPoint(a.anchor);var area=screen.WorkingArea;
+  var screen=F.Screen.FromPoint(a.anchor);
+  if(layout==3){
+   screen=F.Screen.AllScreens.FirstOrDefault(m=>db.Get("view3home"+id+m.DeviceName)==1)??screen;
+   scale=Native.Scale(screen.WorkingArea.Location);
+  }
+  var area=screen.WorkingArea;
   key="view"+layout;int theme=db.Get(key+"theme");
   black=theme==0?(int)Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)==0:theme==1;
   dark=db.Get(key+"invert")==0?black:!black;
@@ -52,11 +57,17 @@ partial class Island:Window {
   cols=Math.Max(2,Math.Min(cols,(int)((aw-56)/cell)));
   rows=Math.Max(1,Math.Min(rows,(int)((ah-116)/cell)));
   Width=cols*cell+32;Height=rows*cell+76;
+  if(layout==3){Width=Math.Max(Width,300);Height=Math.Max(Height,235);}
   double x=(aw-Width)/2,y=(ah-Height)/2;
   if(layout==0)y=ah-Height-14;
   if(layout==1)x=db.Get("left")==1?14:aw-Width-14;
   if(layout==3){x+=(id-1)*(Width+14);y+=(id==0?0:14);}
   string pos=key+screen.DeviceName+id;
+  if(layout==3){
+   MinWidth=Math.Min(300,aw);MinHeight=Math.Min(235,ah);
+   Width=Limit(db.Get(pos+"w",(int)Width),MinWidth,aw);
+   Height=Limit(db.Get(pos+"h",(int)Height),MinHeight,ah);
+  }
   x=Math.Max(0,Math.Min(aw-Width,db.Get(pos+"x",(int)x)));y=Math.Max(0,Math.Min(ah-Height,db.Get(pos+"y",(int)y)));
   Left=area.Left/scale+x;Top=area.Top/scale+y;
   Title="拾岛 · "+Nest.modes[layout]+id;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
@@ -71,14 +82,14 @@ partial class Island:Window {
   DockPanel.SetDock(head,Dock.Top);dock.Children.Add(head);
   head.MouseLeftButtonDown+=(s,e)=>{
    if(e.LeftButton!=MouseButtonState.Pressed)return;
-   FinishOpening();DragMove();var loc=PointToScreen(new Point());var work=F.Screen.FromPoint(new System.Drawing.Point((int)loc.X,(int)loc.Y));
+   FinishOpening();DragMove();if(layout==3){SaveBounds();return;}var loc=PointToScreen(new Point());var work=F.Screen.FromPoint(new System.Drawing.Point((int)loc.X,(int)loc.Y));
    string k=key+work.DeviceName+id;
    double dpi=VisualTreeHelper.GetDpi(this).DpiScaleX;
    db.Set(k+"x",(int)((loc.X-work.WorkingArea.X)/dpi));db.Set(k+"y",(int)((loc.Y-work.WorkingArea.Y)/dpi));
   };
   var more=ButtonLike(Symbol("\uE712",17),false,Options);more.ToolTip="布局与外观";DockPanel.SetDock(more,Dock.Right);head.Children.Add(more);
   if(id==0&&db.Selective){
-   gatherText=Width<425?Symbol("\uE896",15):Text("一键收纳",13,ink);
+   gatherText=layout==3||Width<425?Symbol("\uE896",15):Text("一键收纳",13,ink);
    var gather=ButtonLike(gatherText,false,app.Gather);
    gather.ToolTip="一键收纳当前桌面全部项目";DockPanel.SetDock(gather,Dock.Right);head.Children.Add(gather);
   }
@@ -98,7 +109,7 @@ partial class Island:Window {
    Tint();
   };
   SourcePos=new System.Drawing.Point(area.X+(int)(x*scale),area.Y+(int)(y*scale));
-  EnableFiles();Select(page);
+  EnableFiles();Select(page);if(layout==3)EnableSizing();
  }
  System.Drawing.Point SourcePos;
  public void Reveal(){
@@ -133,7 +144,7 @@ partial class Island:Window {
   if(settings)AddSlider(m);
   Action chosen=null;
   populate((name,action,on)=>{
-   if(name=="单击外部自动收起"||name=="全部收纳"||name=="跟随系统"||name=="背景模糊"||name=="重置面板位置")m.Items.Add(new Separator());
+   if(name=="单击外部自动收起"||name=="全部收纳"||name=="跟随系统"||name=="背景模糊"||name.StartsWith("重置面板位置"))m.Items.Add(new Separator());
    var it=new MenuItem{Header=name,IsChecked=on,Padding=new Thickness(9,6,14,6)};
    if(name=="背景模糊"){blurOption=it;UpdateBlurOption();}
    it.Click+=(s,e)=>{chosen=action;m.IsOpen=false;DispatchMenu(m,ref chosen);};m.Items.Add(it);
@@ -151,7 +162,7 @@ partial class Island:Window {
  internal void Options(){
   Menu(add=>{
    for(int i=0;i<4;i++){int n=i;add(Nest.modes[n],()=>app.Switch(n),layout==i);}
-   Action reset=()=>{foreach(string k in db.prefs.Keys.Where(x=>x.StartsWith(key+@"\\.\DISPLAY",StringComparison.OrdinalIgnoreCase)&& (x.EndsWith("x")||x.EndsWith("y"))).ToArray())db.prefs.Remove(k);db.Save();app.Open();};
+   Action reset=()=>{if(layout==3){ResetBounds();return;}foreach(string k in db.prefs.Keys.Where(x=>x.StartsWith(key+@"\\.\DISPLAY",StringComparison.OrdinalIgnoreCase)&& (x.EndsWith("x")||x.EndsWith("y"))).ToArray())db.prefs.Remove(k);db.Save();app.Open();};
    add("全部收纳",()=>app.CollectionMode(false),!db.Selective);
    add("拖入收纳",app.StartDragMode,db.Selective);
    app.StorageMenu(add);
@@ -168,7 +179,7 @@ partial class Island:Window {
    add("大图标",()=>{db.Set(key+"large",1-db.Get(key+"large"));app.Open();},db.Get(key+"large")==1);
    add("流畅动画",()=>{db.Set("motion",1-db.Get("motion",1));app.Open();},db.Get("motion",1)==1);
    add("使用系统原始图标",app.ToggleOriginal,db.Get("original")==1);
-   add("重置面板位置",reset,false);
+   add(layout==3?"重置面板位置与大小":"重置面板位置",reset,false);
   },true);
  }
  internal void Select(int n){

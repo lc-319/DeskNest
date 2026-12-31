@@ -10,7 +10,8 @@ using System.Windows.Threading;
 using F=System.Windows.Forms;
 using D=System.Drawing;
 using Microsoft.Win32;
-[assembly:System.Reflection.AssemblyVersion("0.22.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.22.3.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.1")]
 [assembly:System.Reflection.AssemblyTitle("拾岛 Shidao · 桌面收纳")]
 [assembly:System.Reflection.AssemblyProduct("拾岛 Shidao")]
 [assembly:System.Reflection.AssemblyDescription("给桌面，留点空白")]
@@ -118,7 +119,7 @@ partial class Nest:Application {
   WatchStorage();
   manageDesktop=listen&&String.Equals(db.roots[0],Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),StringComparison.OrdinalIgnoreCase);
   Art.StartWorker();
-  Protect();
+  Protect();WatchShell();
   Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
 
    var dpi=Native.Scale(F.Cursor.Position);
@@ -136,12 +137,15 @@ partial class Nest:Application {
  }
  void Protect(){
   if(!manageDesktop)return;
-  CreateSurfaces();
+  if(db.shellFailed){EnsureShell();return;}
+  CreateSurfaces();StartGuard(false);
+ }
+ void StartGuard(bool show){
   if(guard!=null&&!guard.HasExited)return;
   StopGuard();
   string name=@"Local\Nest."+Guid.NewGuid();
   try{guardStop=new EventWaitHandle(false,EventResetMode.ManualReset,name);
-   guard=Process.Start(exe,"/guard "+Process.GetCurrentProcess().Id+" "+name);}catch{StopGuard();}
+   guard=Process.Start(exe,(show?"/showIcons ":"/guard ")+Process.GetCurrentProcess().Id+" "+name);}catch{StopGuard();}
  }
  public void Sorting(Action<string,Action,bool> add){
   for(int i=0;i<Store.SortNames.Length;i++){
@@ -153,7 +157,7 @@ partial class Nest:Application {
   db.prefs["view"+mode+(views[0].IsBlack?"blackAlpha":"whiteAlpha")]=db.Get("view"+mode+"transparency");
   foreach(var v in views)v.Tint();
  }
- public void Refresh(){SyncDesktop();foreach(var v in views)v.Fill();}
+ public void Refresh(){EnsureShell();SyncDesktop();foreach(var v in views)v.Fill();}
  public void Switch(int n){mode=n;db.Set("layout",n);Open();}
  public void Reopen(){busy=false;Open();}
  DateTime raiseUntil;
@@ -177,7 +181,7 @@ partial class Nest:Application {
  }
  public void Launch(Entry e,bool locate){
   try{
-   if(e.Bin)Process.Start("explorer.exe","shell:"+Recycle.Id);
+   if(e.Virtual)Process.Start("explorer.exe","shell:"+e.path);
    else if(locate)Process.Start("explorer.exe","/select,\""+e.path+"\"");
    else{Process.Start(new ProcessStartInfo(e.path){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(e.path)});
    }

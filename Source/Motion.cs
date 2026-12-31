@@ -85,7 +85,7 @@ partial class Island {
   shift.BeginAnimation(TranslateTransform.XProperty,null);
   shift.BeginAnimation(TranslateTransform.YProperty,null);
  }
- void FinishOpening(){if(opening){ClearClocks();root.Opacity=1;}}
+ void FinishOpening(){if(opening){ClearClocks();root.Opacity=1;if(frost!=null)frost.Set((float)blurAmount);}}
  void ClosedMotion(object sender,EventArgs e){ClearClocks();}
  static DoubleAnimationUsingKeyFrames Tween(double start,double end,int ms,int wait,bool enter,bool fade){
   var duration=TimeSpan.FromMilliseconds(ms);

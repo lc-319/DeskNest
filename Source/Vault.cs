@@ -19,8 +19,8 @@ partial class Store {
  public bool Moving{get{return Get("moveItems")==1;}}
  static bool Same(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
  static bool Regular(string p){return (File.GetAttributes(p)&FileAttributes.ReparsePoint)==0;}
- public bool Stored(string path){return !String.IsNullOrEmpty(path)&&!Same(path,Recycle.Id)&&Same(Path.GetDirectoryName(path),Vault);}
- public bool Personal(string path){return !String.IsNullOrEmpty(path)&&!Same(path,Recycle.Id)&&Same(Path.GetDirectoryName(path),roots[0]);}
+ public bool Stored(string path){return !String.IsNullOrEmpty(path)&&!Entry.IsVirtual(path)&&Same(Path.GetDirectoryName(path),Vault);}
+ public bool Personal(string path){return !String.IsNullOrEmpty(path)&&!Entry.IsVirtual(path)&&Same(Path.GetDirectoryName(path),roots[0]);}
  bool Ready(){
   return Directory.Exists(StorageHome)&&Regular(StorageHome)&&File.Exists(Marker)&&Regular(Marker)
    &&Same(File.ReadAllText(Marker),roots[0])&&Directory.Exists(Vault)&&Regular(Vault);

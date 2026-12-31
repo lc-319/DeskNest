@@ -13,6 +13,8 @@ sealed class Frost:IDisposable {
  static Compositor compositor;
  CompositionTarget target;
  SpriteVisual visual;
+ CompositionRoundedRectangleGeometry shape;
+ internal Vector2 Size{get{return visual.Size;}}
  CompositionBackdropBrush brush;
  [DllImport("user32",CharSet=CharSet.Unicode)]static extern IntPtr CreateWindowEx(int style,string cls,string name,int flags,int x,int y,int w,int h,IntPtr parent,IntPtr menu,IntPtr instance,IntPtr data);
  [DllImport("user32")]static extern bool DestroyWindow(IntPtr hwnd);
@@ -26,6 +28,12 @@ sealed class Frost:IDisposable {
   Bounds b;
   if(strength<=0){ShowWindow(host,0);return;}
   if(GetWindowRect(front,out b)){
+   var size=new Vector2(b.r-b.x,b.b-b.y);
+   if(size.X<=0||size.Y<=0)return;
+   if(visual!=null&&shape!=null&&visual.Size!=size){
+    shape.Size=visual.Size=size;
+    shape.CornerRadius=new Vector2((float)(8*Native.Scale(new System.Drawing.Point(b.x,b.y))));
+   }
    Native.SetWindowPos(host,front,b.x,b.y,b.r-b.x,b.b-b.y,0x10|0x40|0x200);
   }
  }
@@ -47,7 +55,7 @@ sealed class Frost:IDisposable {
   visual=compositor.CreateSpriteVisual();
   brush=compositor.CreateHostBackdropBrush();
   visual.Brush=brush;visual.Opacity=0;
-  var shape=compositor.CreateRoundedRectangleGeometry();
+  shape=compositor.CreateRoundedRectangleGeometry();
   shape.Size=visual.Size=new Vector2(width,height);
   shape.CornerRadius=new Vector2((float)(8*scale));
   visual.Clip=compositor.CreateGeometricClip(shape);

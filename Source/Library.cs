@@ -10,26 +10,6 @@ using System.Xml;
 
 static class Recycle {
  public const string Id="::{645FF040-5081-101B-9F08-00AA002F954E}";
- // Enumerate the virtual desktop only. Never enumerate the contents of the bin.
- public static string DesktopName(){
-  dynamic shell=null,desktop=null,items=null;
-  try{
-   shell=Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
-   desktop=shell.NameSpace(0);items=desktop.Items();
-   int count=items.Count;
-   for(int i=0;i<count;i++){
-    dynamic item=items.Item(i);
-    if(item==null)continue;
-    try{if(string.Equals((string)item.Path,Id,StringComparison.OrdinalIgnoreCase))return (string)item.Name;}
-    finally{Marshal.ReleaseComObject(item);}
-   }
-  }catch{}finally{
-   if(items!=null)Marshal.ReleaseComObject(items);
-   if(desktop!=null)Marshal.ReleaseComObject(desktop);
-   if(shell!=null)Marshal.ReleaseComObject(shell);
-  }
-  return null;
- }
  public static bool IsBinDrop(byte[] bytes){
   // A CIDA with one child relative to the desktop. Accept only the known Shell CLSID.
   if(bytes==null||bytes.Length<36||BitConverter.ToInt32(bytes,0)!=1)return false;
@@ -42,6 +22,8 @@ static class Recycle {
  }
 }
 class Entry {
+ public static bool IsVirtual(string p){return p!=null&&p.StartsWith("::",StringComparison.Ordinal);}
+ public bool Virtual{get{return IsVirtual(path);}}
  public bool Bin{get{return path==Recycle.Id;}}
  public string path,title;
  public int group,uses,order;
@@ -65,7 +47,7 @@ partial class Store {
   }catch{return false;}
  }
  public bool Selective{get{return Get("selective")==1;}}
- public bool Included(Entry e){return !Selective||Stored(e.path)||chosen.Contains(e.path);}
+ public bool Included(Entry e){return shellFailed||!Selective||Stored(e.path)||chosen.Contains(e.path);}
  public void Collect(IEnumerable<Entry> set){
   foreach(var item in set)chosen.Add(item.path);
   Save();
@@ -94,6 +76,7 @@ partial class Store {
    if(File.Exists(p))File.Replace(p+".new",p,null);else File.Move(p+".new",p);
  }
  public void Scan(){
+  var previous=items.Where(x=>x.Virtual).ToArray();
   items.Clear();var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   foreach(var root in WatchRoots())try{
    foreach(var f in new DirectoryInfo(root).EnumerateFileSystemInfos()){
@@ -103,13 +86,7 @@ partial class Store {
     e.title=e.group==0?Path.GetFileNameWithoutExtension(f.Name):f.Name;items.Add(e);
    }
   }catch{}
-  if(roots.Contains(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),StringComparer.OrdinalIgnoreCase)){
-   var name=Recycle.DesktopName();
-   if(!String.IsNullOrEmpty(name)){
-    Entry bin;if(!history.TryGetValue(Recycle.Id,out bin))history[Recycle.Id]=bin=new Entry{path=Recycle.Id};
-    bin.title=name;bin.group=0;items.Add(bin);
-   }
-  }
+  items.AddRange(previous);UpdateShell();
   Sort();
  }
  public static readonly string[] SortNames={"使用频率","自由排序","名称排序","最近使用"};
@@ -211,7 +188,7 @@ static class Art {
   }
   return group.Children.Count==0?null:new DrawingImage(group);
  }
- static BitmapSource Shell(string p,int size,bool jumbo=true){
+ internal static BitmapSource Shell(string p,int size,bool jumbo=true){
   Factory f;Guid id=typeof(Factory).GUID;
   if(SHCreateItemFromParsingName(p,IntPtr.Zero,ref id,out f)!=0)return null;
   IntPtr h=IntPtr.Zero;
@@ -241,7 +218,7 @@ static class Art {
  public static ImageSource Get(Entry e,bool dark,string dir,bool original,int pixels,Action<ImageSource> update){
   string key=e.path+"|"+dark+original+pixels;ImageSource im;
   if(cache.TryGetValue(key,out im))return im;
-  if(!original&&!e.Bin)try{im=Vector(e,dark,dir);}catch{}
+  if(!original&&!e.Virtual)try{im=Vector(e,dark,dir);}catch{}
   if(im==null){
    if(!waiting.ContainsKey(key))waiting[key]=new List<Action<ImageSource>>();
    if(update!=null)waiting[key].Add(update);

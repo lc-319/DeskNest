@@ -8,6 +8,16 @@ using System.Windows.Media.Imaging;
 class Checks {
  static void Check(bool v){if(!v)throw new Exception("Check failed");}
  [STAThread]static void Main(){
+  foreach(double scale in new[]{1,1.25,1.5,1.75,2}){
+   foreach(int width in new[]{1280,1920,2560,3840}){
+    var area=new System.Drawing.Rectangle(-width,40,width,width*9/16-90);
+    foreach(int size in new[]{15,520,9000}){
+     var r=Island.Fit(new System.Drawing.Rectangle(999,888,size,size),area,scale);
+     Check(area.Contains(r)&&r.Width>=300*scale&&r.Height>=235*scale);
+    }
+   }
+  }
+  Console.WriteLine("60 work-area and DPI clamping cases OK");
   var a=new Entry{title="A",uses=4,last=DateTime.UtcNow.Ticks};
   var b=new Entry{title="B",uses=4,last=DateTime.UtcNow.AddDays(-90).Ticks};
   var c=new Entry{title="C",pin=true};

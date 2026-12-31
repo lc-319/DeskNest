@@ -47,13 +47,16 @@ static class ShellFiles {
    parent.GetUIObjectOf(hwnd,1,new[]{child},ref c,P.Zero,out context);
    }
    menu=CreatePopupMenu();
-   Marshal.ThrowExceptionForHR(context.QueryContextMenu(menu,0,1,0x6FFF,0));
+   Marshal.ThrowExceptionForHR(context.QueryContextMenu(menu,0,1,0x6FFF,Entry.IsVirtual(path)&&System.Windows.Forms.Control.ModifierKeys.HasFlag(System.Windows.Forms.Keys.Shift)?0x100u:0u));
    int id=0;
    if(verb==null){
+    // Keep Shell namespace menus unmodified, both before and after collection.
+    if(!Entry.IsVirtual(path)){
     InsertMenu(menu,0,0xC00,P.Zero,null);
     InsertMenu(menu,0,0x400,new P(0x7001),path==null?"拾岛桌面按名称排列":desktop?"收纳到拾岛":"拾岛选项…");
     if(desktop||path==null)InsertMenu(menu,0,0x400,new P(0x7002),"粘贴到桌面\tCtrl+V");
     if(Directory.Exists(path))InsertMenu(menu,0,0x400,new P(0x7003),"粘贴到此文件夹");
+    }
     var ext=context as Extended;var src=HwndSource.FromHwnd(hwnd);
     HwndSourceHook hook=delegate(P h,int msg,P w,P l,ref bool handled){
      P result=P.Zero;
@@ -70,7 +73,9 @@ static class ShellFiles {
     if(id<=0||id>0x6fff)return id;
    }else verbPtr=Marshal.StringToCoTaskMemAnsi(verb);
    var cmd=new Command{size=Marshal.SizeOf(typeof(Command)),hwnd=hwnd,verb=verb==null?new P(id-1):verbPtr,show=1};
-   context.InvokeCommand(ref cmd);return id;
+   try{context.InvokeCommand(ref cmd);}
+   catch(COMException ex){if(ex.ErrorCode!=unchecked((int)0x800704C7))throw;}
+   return id;
   }finally{
    if(menu!=P.Zero)DestroyMenu(menu);
    if(context!=null)Marshal.ReleaseComObject(context);

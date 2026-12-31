@@ -37,7 +37,7 @@ partial class Island {
   return marked.Contains(e)?db.items.Where(marked.Contains).Select(x=>x.path).ToArray():new[]{e.path};
  }
  void CopySelected(Entry e){
-  var paths=Paths(e).Where(x=>x!=Recycle.Id).ToArray();
+  var paths=Paths(e).Where(x=>!Entry.IsVirtual(x)).ToArray();
   if(paths.Length>0)FileTask(()=>Clipboard.SetDataObject(Transfer(paths),true));
  }
  internal void Paste(string dest){
@@ -45,7 +45,7 @@ partial class Island {
  }
  internal void PasteData(IDataObject data,string dest){
   string[] paths=data==null?null:data.GetData(DataFormats.FileDrop,false) as string[];
-  if(paths==null||paths.Length==0)throw new IOException("剪贴板中没有可粘贴的文件或文件夹。");
+  if(paths==null||paths.Length==0||paths.Any(Entry.IsVirtual))throw new IOException("剪贴板中没有可粘贴的文件或文件夹。");
   var effect=data.GetData("Preferred DropEffect",false) as MemoryStream;
   bool cut=effect!=null&&effect.Length>=4&&(BitConverter.ToInt32(effect.ToArray(),0)&2)!=0;
   // Explorer handles its cut ownership and clearing the clipboard after a move.
@@ -92,24 +92,21 @@ partial class Island {
   }catch{return false;}
  }
  internal void SystemMenu(Entry e){
-  if(e.Bin){ItemMenu(e);return;}
   if(!IsVisible||app.closing)return;
   marked.Clear();marked.Add(e);Selection();
   app.busy=true;int id=0;
   try{id=ShellFiles.Action(hwnd,e.path);}
-  catch{id=0x7001;}
+  catch(Exception ex){if(e.Virtual){Report(ex);return;}id=0x7001;}
   finally{app.busy=false;}
+  if(e.Virtual)return;
   if(id==0x7003)Paste(e.path);
   if(id==0x7001)Dispatcher.BeginInvoke(new Action(()=>ItemMenu(e)));
  }
  void ItemMenu(Entry e){
+  if(e.Virtual){SystemMenu(e);return;}
   Menu(add=>{
    if(db.Selective)add(db.Stored(e.path)?"移回个人桌面":"移回桌面显示",()=>app.ReturnToDesktop(e),false);
-   if(e.Bin){
-    add("打开回收站",()=>app.Launch(e,false),false);
-    add(e.pin?"取消固定":"固定到前面",()=>{e.pin=!e.pin;e.order=0;db.Sort();db.Save();app.Refresh();},e.pin);
-    return;
-   }
+
    add("复制",()=>CopySelected(e),false);
    add("复制路径",()=>FileTask(()=>Clipboard.SetText(e.path)),false);
    if(e.group==1)add("粘贴到此文件夹",()=>Paste(e.path),false);
@@ -143,12 +140,40 @@ partial class Island {
  }
  readonly DispatcherTimer edgeTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(185)};
  int direction;
+ Border pinTarget;
+ UIElement savedTab;
+ Brush savedBrush;
+ void PinHint(Entry e){
+  if(!e.Virtual||marked.Count!=1||id!=0||tabs.Children.Count==0)return;
+  pinTarget=tabs.Children[0] as Border;if(pinTarget==null)return;
+  savedTab=pinTarget.Child;savedBrush=pinTarget.Background;
+  pinTarget.Child=Text(e.pin?"取消固定":"固定",12,ink);
+  pinTarget.Background=selected;
+ }
+ void ClearPinHint(){
+  if(pinTarget==null)return;
+  pinTarget.Child=savedTab;pinTarget.Background=savedBrush;
+  pinTarget=null;savedTab=null;savedBrush=null;
+ }
  void DragFeedback(DragEventArgs a,bool drop){
   a.Handled=true;a.Effects=DragDropEffects.None;
   var box=Hit(a.OriginalSource as DependencyObject);
   var target=box==null?null:box.Tag as Entry;
   var from=app.dragged;
   bool internalDrag=from!=null;
+  if(pinTarget!=null&&from!=null&&from.Virtual){
+   bool hit=new Rect(pinTarget.RenderSize).Contains(a.GetPosition(pinTarget));
+   pinTarget.Background=hit?B("#90529DFF"):selected;
+   if(hit){
+    UnmarkDrop();edgeTimer.Stop();a.Effects=DragDropEffects.Copy;
+    if(drop){
+     from.pin=!from.pin;from.order=0;db.Sort();db.Save();app.Refresh();
+     var moved=grid.Children.OfType<Border>().FirstOrDefault(x=>x.Tag==from);
+     if(moved!=null)moved.BringIntoView();
+    }
+    return;
+   }
+  }
   bool copyInto=target!=null&&target.group==1&&(!internalDrag||from.group!=1);
   bool after=false,swap=false,reorder=false;
   var selectedItems=app.dragSelection;
@@ -174,7 +199,7 @@ partial class Island {
    direction=y<15?-1:y>scroll.ActualHeight-15?1:0;
    if(direction==0)edgeTimer.Stop();else if(!edgeTimer.IsEnabled)edgeTimer.Start();
   }
-  if(!internalDrag&&db.Selective&&app.moving!=null&&app.moving[0].Bin){a.Effects=DragDropEffects.Copy;if(drop)CollectBin(app.moving[0]);return;}
+  if(!internalDrag&&db.Selective&&app.moving!=null&&app.moving.Any(x=>x.Virtual)){a.Effects=DragDropEffects.Copy;if(drop){db.Collect(app.moving);app.Refresh();}return;}
   if(!internalDrag&&db.Selective&&a.Data.GetDataPresent("Shell IDList Array",false)&&BinData(a.Data)){
    var bin=db.items.FirstOrDefault(e=>e.Bin);
    if(bin==null)return;
@@ -182,8 +207,8 @@ partial class Island {
    if(drop&&a.Effects!=DragDropEffects.None)CollectBin(bin);
    return;
   }
-  if(internalDrag&&from.Bin&&copyInto)return;
-  if((!(internalDrag&&from.Bin)&&!a.Data.GetDataPresent(DataFormats.FileDrop,false))||(a.AllowedEffects&DragDropEffects.Copy)==0)return;
+  if(internalDrag&&selectedItems!=null&&selectedItems.Any(x=>x.Virtual)&&copyInto)return;
+  if((!(internalDrag&&selectedItems!=null&&selectedItems.Any(x=>x.Virtual))&&!a.Data.GetDataPresent(DataFormats.FileDrop,false))||(a.AllowedEffects&DragDropEffects.Copy)==0)return;
   if(internalDrag&&!reorder&&!copyInto)return;
   a.Effects=DragDropEffects.Copy;
   if(!drop){
@@ -202,7 +227,7 @@ partial class Island {
   }
   try{
    var incoming=a.Data.GetData(DataFormats.FileDrop,false) as string[];
-   if(incoming==null||incoming.Length==0){a.Effects=DragDropEffects.None;return;}
+   if(incoming==null||incoming.Length==0||incoming.Any(Entry.IsVirtual)){a.Effects=DragDropEffects.None;return;}
    string dest=copyInto?target.path:DesktopPath;
    if(!internalDrag&&incoming.Any(db.Stored)){a.Effects=DragDropEffects.None;return;}
    if(!internalDrag&&incoming.Any(p=>Store.AtRoot(p,db.roots))){
@@ -245,7 +270,7 @@ partial class Island {
     if(a.Key==Key.V){a.Handled=true;Paste(DesktopPath);}
     if(a.Key==Key.A){a.Handled=true;foreach(var b in grid.Children.OfType<Border>().Where(x=>x.Tag is Entry))marked.Add((Entry)b.Tag);Selection();}
     if(a.Key==Key.C&&marked.Count>0){a.Handled=true;CopySelected(marked.First());}
-    if(a.Key==Key.X&&marked.Count==1&&!marked.First().Bin){a.Handled=true;FileTask(()=>ShellFiles.Action(hwnd,marked.First().path,"cut"));}
+    if(a.Key==Key.X&&marked.Count==1&&!marked.First().Virtual){a.Handled=true;FileTask(()=>ShellFiles.Action(hwnd,marked.First().path,"cut"));}
    }
    if(a.Key==Key.F5){a.Handled=true;Rescan();}
    if(a.Key==Key.Apps){a.Handled=true;if(marked.Count==1)SystemMenu(marked.First());else BackgroundMenu();}
@@ -255,10 +280,10 @@ partial class Island {
   box.Tag=e;box.Background=Idle(e);
   box.MouseRightButtonUp+=(s,a)=>{
    a.Handled=true;
-   if(marked.Count>1&&marked.Contains(e)){
+   if(!e.Virtual&&marked.Count>1&&marked.Contains(e)){
     Menu(add=>add("复制所选 "+marked.Count+" 项",()=>CopySelected(e),false));return;
    }
-   if(Keyboard.Modifiers==ModifierKeys.Shift)ItemMenu(e);
+   if(!e.Virtual&&Keyboard.Modifiers==ModifierKeys.Shift)ItemMenu(e);
    else Dispatcher.BeginInvoke(new Action(()=>SystemMenu(e)));
   };
   Point start=new Point();bool pressed=false;
@@ -276,7 +301,7 @@ partial class Island {
    if(!pressed||a.LeftButton!=MouseButtonState.Pressed||(a.GetPosition(box)-start).Length<=6)return;
    pressed=false;box.ReleaseMouseCapture();app.busy=true;app.dragged=e;app.dragSelection=marked.ToArray();
    try{
-    var paths=Paths(e);
+    PinHint(e);var paths=Paths(e);
     bool release=false;System.Drawing.Point landing=new System.Drawing.Point();
     QueryContinueDragEventHandler returning=(sender,q)=>{
      if(q.EscapePressed||(q.KeyStates&DragDropKeyStates.LeftMouseButton)!=0)return;
@@ -290,17 +315,17 @@ partial class Island {
      q.Action=DragAction.Cancel;q.Handled=true;
     };
     box.PreviewQueryContinueDrag+=returning;
-    var payload=e.Bin?new DataObject("DeskNest.Recycle",new MemoryStream(new byte[]{1})):Transfer(paths.Where(x=>x!=Recycle.Id).ToArray());
+    var payload=paths.Any(Entry.IsVirtual)?new DataObject("DeskNest.Recycle",new MemoryStream(new byte[]{1})):Transfer(paths.Where(x=>!Entry.IsVirtual(x)).ToArray());
     try{DragDrop.DoDragDrop(box,payload,DragDropEffects.Copy);}
     finally{box.PreviewQueryContinueDrag-=returning;}
     if(release){
-     var returningPaths=e.Bin?new[]{e.path}:new[]{e.path}.Concat(paths.Where(x=>x!=e.path&&x!=Recycle.Id)).ToArray();
+     var returningPaths=new[]{e.path}.Concat(paths.Where(x=>x!=e.path)).ToArray();
      var entries=returningPaths.Select(p=>db.items.First(x=>String.Equals(x.path,p,StringComparison.OrdinalIgnoreCase))).ToArray();
      app.PutBack(entries,landing);
     }
    }catch(Exception ex){Report(ex);}
    finally{
-    app.dragged=null;app.dragSelection=null;app.busy=false;app.pendingOutside=false;
+    ClearPinHint();app.dragged=null;app.dragSelection=null;app.busy=false;app.pendingOutside=false;
     foreach(var v in app.views){v.UnmarkDrop();v.edgeTimer.Stop();}
     marked.Clear();Selection();
    }

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using P=System.IntPtr;
 using Point=System.Drawing.Point;
 using System.Runtime.InteropServices;
-internal class DesktopView{
+internal partial class DesktopView{
  [ComImport,Guid("6d5140c1-7436-11ce-8034-00aa006009fa"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]interface Service{
  void QueryService(ref Guid sid,ref Guid iid,[MarshalAs(UnmanagedType.Interface)]out object o);}
  [ComImport,Guid("000214e2-0000-0000-c000-000000000046"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]interface Browser{

@@ -58,7 +58,7 @@ partial class Island {
  internal void Gathered(int count){
   if(gatherText==null)return;
   if(notice!=null)notice.Stop();
-  gatherText.Text=Width<425?"✓":"已收纳 "+count+" 项";
+  gatherText.Text=layout==3||Width<425?"✓":"已收纳 "+count+" 项";
   notice=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1.6)};
   notice.Tick+=(s,e)=>{notice.Stop();gatherText.Text=Width<425?"\uE896":"一键收纳";};notice.Start();
  }
